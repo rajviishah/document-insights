@@ -83,7 +83,7 @@ The cache is shared across users. A summary depends only on the content, and the
 
 If Redis is down, the lookup falls back to the latest completed document with the same hash in Mongo.
 
-### Bonus items
+### Additional items
 
 - **Retries:** a failed job gets up to 3 attempts in total, with exponential backoff plus jitter between them. With retries on, very few documents end up `failed`. Set `WORKER_MAX_ATTEMPTS=1` to see the raw 10% failure rate.
 - **Duplicate submissions:** if the same content is submitted several times at once, the first worker takes a Redis lock on the hash. The others wait a few seconds and then pick up the result from the cache, so it's summarized only once.
