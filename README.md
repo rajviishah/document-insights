@@ -162,5 +162,3 @@ Results print to the terminal. To save them, add `--junitxml=tests/results/pytes
 - A way to list and re-run failed jobs
 - Adding a summarizer version to the cache key
 - A CI pipeline running lint and tests
-
-I used an AI assistant along the way for scaffolding, reviewing edge cases and drafting tests. The design decisions are my own, and I've reviewed and tested the code.
