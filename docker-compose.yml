@@ -1,0 +1,81 @@
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-docker}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  LOG_JSON: ${LOG_JSON:-true}
+  MONGO_URI: mongodb://mongo:27017
+  MONGO_DB: ${MONGO_DB:-document_insights}
+  REDIS_URL: redis://redis:6379/0
+  MAX_ACTIVE_JOBS_PER_USER: ${MAX_ACTIVE_JOBS_PER_USER:-3}
+  CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-86400}
+  MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-5242880}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
+  WORKER_MIN_DELAY_SECONDS: ${WORKER_MIN_DELAY_SECONDS:-10}
+  WORKER_MAX_DELAY_SECONDS: ${WORKER_MAX_DELAY_SECONDS:-30}
+  WORKER_FAILURE_RATE: ${WORKER_FAILURE_RATE:-0.1}
+  WORKER_MAX_ATTEMPTS: ${WORKER_MAX_ATTEMPTS:-3}
+
+services:
+  api:
+    build: .
+    image: document-insights:local
+    environment: *app-env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  worker:
+    build: .
+    image: document-insights:local
+    command: ["python", "-m", "app.worker"]
+    environment: *app-env
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Longer than the slowest job (30s) so in-flight jobs can finish on `docker compose stop`.
+    stop_grace_period: 40s
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7.0
+    ports:
+      - "127.0.0.1:${MONGO_HOST_PORT:-27017}:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    # AOF so the active-job sets survive a Redis restart; the cache would be fine without it.
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+  redis-data:

@@ -1,0 +1,7 @@
+Quarterly planning meeting notes.
+
+The team agreed to move the billing service to the new cluster before the end of the quarter. Migration work starts next sprint and is owned by the platform team.
+
+Customer support reported a rise in tickets about invoice emails arriving late. The root cause is a backlog in the notification queue, which will be addressed by adding a second consumer.
+
+Next review is scheduled for the first week of next month.
